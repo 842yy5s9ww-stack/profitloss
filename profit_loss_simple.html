@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คำนวณกำไรขาดทุน</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#172033;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:grid;place-items:center;padding:18px}
+main{width:min(100%,480px);background:white;border:1px solid #e5e9f0;border-radius:20px;padding:25px;box-shadow:0 12px 35px #17203312}
+h1{font-size:24px;margin:0 0 5px}.sub{color:#667085;margin:0 0 24px;font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin:15px 0 7px}
+input{width:100%;padding:14px;border:1px solid #cfd6e2;border-radius:11px;font:inherit;font-size:18px;outline:none}
+input:focus{border-color:#4777e6;box-shadow:0 0 0 3px #4777e61c}
+.result{margin-top:22px;background:#f6f8fc;border-radius:15px;padding:18px}
+.status{font-size:14px;color:#667085}.amount{font-size:34px;font-weight:750;letter-spacing:-.5px;margin:5px 0 14px}
+.details{display:flex;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid #e1e6ef;font-size:14px}
+.details strong{font-size:17px}
+.green{color:#13804a}.red{color:#c0392b}.hint{font-size:12px;color:#7b8494;margin-top:17px;line-height:1.6}
+button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:10px;background:#edf1f7;color:#24324b;font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>คำนวณกำไร / ขาดทุน</h1>
+<p class="sub">กรอกต้นทุนและราคาขาย ระบบคำนวณให้อัตโนมัติ</p>
+<label for="cost">ต้นทุน (บาท)</label>
+<input id="cost" type="number" min="0" step="any" placeholder="เช่น 10000" inputmode="decimal">
+<label for="sell">ราคาขาย (บาท)</label>
+<input id="sell" type="number" step="any" placeholder="เช่น 12500" inputmode="decimal">
+<section class="result" aria-live="polite">
+<div class="status" id="status">กรอกตัวเลขเพื่อดูผลลัพธ์</div>
+<div class="amount" id="amount">—</div>
+<div class="details"><span>เปอร์เซ็นต์กำไร / ขาดทุน</span><strong id="percent">—</strong></div>
+</section>
+<p class="hint">เปอร์เซ็นต์คำนวณเทียบกับต้นทุน (ROI) เช่น ต้นทุน 100 บาท ขาย 120 บาท = กำไร 20%</p>
+<button onclick="document.getElementById('cost').value='';document.getElementById('sell').value='';calc();document.getElementById('cost').focus()">ล้างข้อมูล</button>
+</main>
+<script>
+const cost=document.getElementById('cost'),sell=document.getElementById('sell');
+const fmt=n=>n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+function calc(){
+ const c=Number(cost.value),s=Number(sell.value),ready=cost.value!==''&&sell.value!==''&&Number.isFinite(c)&&Number.isFinite(s)&&c>0;
+ const status=document.getElementById('status'),amount=document.getElementById('amount'),percent=document.getElementById('percent');
+ if(!ready){status.textContent='กรอกต้นทุนและราคาขาย (ต้นทุนต้องมากกว่า 0)';amount.textContent='—';percent.textContent='—';amount.className='amount';percent.className='';return}
+ const diff=s-c,pct=diff/c*100,loss=diff<0;
+ status.textContent=diff>0?'กำไร':diff<0?'ขาดทุน':'เท่าทุน';
+ amount.textContent=(diff>0?'+':diff<0?'−':'')+'฿'+fmt(Math.abs(diff));
+ amount.className='amount '+(loss?'red':'green');
+ percent.textContent=(diff>0?'+':diff<0?'−':'')+Math.abs(pct).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+ percent.className=loss?'red':'green';
+}
+cost.addEventListener('input',calc);sell.addEventListener('input',calc);calc();
+</script>
+</body>
+</html>
