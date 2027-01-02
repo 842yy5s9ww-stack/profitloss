@@ -16,9 +16,10 @@
 body{margin:0;padding:15px;background:#f2f5f3;color:#202820;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .container{max-width:650px;margin:auto}
 h1{text-align:center;color:#145c3a;margin:10px 0 22px}
-.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:18px}
-.tabs button{border:0;border-radius:9px;padding:12px 2px;background:#e0e9e2;color:#145c3a;font-size:12px;font-weight:600;cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:18px}
+.tabs button{border:0;border-radius:9px;padding:13px 3px;background:#e0e9e2;color:#145c3a;font-size:13px;font-weight:600;cursor:pointer}
 .tabs button.active{background:#145c3a;color:white}
+.tabs button:nth-child(5){grid-column:1}
 .panel{display:none;background:white;padding:18px;border-radius:15px;box-shadow:0 3px 15px #0000000c}
 .panel.active{display:block}
 h3{margin-top:0;color:#145c3a}
@@ -32,7 +33,11 @@ button.clear{background:#edf1ee;color:#526057;margin-top:9px}
 .quarter{margin-top:18px;padding:14px;border:1px solid #e0e9e2;border-radius:10px}
 .quarter h4{margin:0;color:#145c3a}
 .note{color:#69766d;font-size:12px;margin-top:8px}
-@media(max-width:420px){body{padding:10px}.panel{padding:14px}.tabs button{font-size:10px;padding:11px 1px}}
+@media(max-width:420px){
+body{padding:10px}
+.panel{padding:14px}
+.tabs button{font-size:12px;padding:12px 2px}
+}
 </style>
 </head>
 
@@ -40,13 +45,15 @@ button.clear{background:#edf1ee;color:#526057;margin-top:9px}
 <div class="container">
 <h1>P/L Calculator</h1>
 
+<!-- เมนู 2 แถว -->
 <div class="tabs">
 <button class="active" onclick="showTab('profit',this)">กำไร</button>
 <button onclick="showTab('loss',this)">ขาดทุน</button>
 <button onclick="showTab('discount',this)">ลดราคา</button>
 <button onclick="showTab('compare',this)">เปรียบเทียบ</button>
 <button onclick="showTab('dividend',this)">ปันผล</button>
-<button onclick="showTab('stocks',this)">STOCKS</button>
+<button onclick="showTab('buyStock',this)">BUY STOCK</button>
+<button onclick="showTab('sellStock',this)">SELL STOCK</button>
 </div>
 
 <!-- 1 กำไร -->
@@ -157,38 +164,62 @@ button.clear{background:#edf1ee;color:#526057;margin-top:9px}
 <button class="clear" onclick="clearPanel('dividend')">ล้างข้อมูล</button>
 </div>
 
-<!-- 6 STOCKS ขาย 2 ครั้ง -->
-<div id="stocks" class="panel">
-<h3>STOCKS : คำนวณกำไร / ขาดทุนหุ้น</h3>
+<!-- 6 BUY STOCK -->
+<div id="buyStock" class="panel">
+<h3>BUY STOCK : ซื้อหุ้นเพิ่ม</h3>
+
+<label>จำนวนหุ้นเดิม</label>
+<input id="oldQty" type="number" min="0" step="any" placeholder="จำนวนหุ้นที่ถืออยู่">
+
+<label>ราคาเฉลี่ยเดิม (บาท/หุ้น)</label>
+<input id="oldAvg" type="number" min="0" step="any" placeholder="ต้นทุนเฉลี่ยเดิม">
+
+<div class="quarter">
+<h4>ซื้อหุ้นครั้งใหม่</h4>
+<label>เงินทุนที่ใช้ซื้อ (บาท)</label>
+<input id="newMoney" type="number" min="0" step="any" placeholder="เงินที่จะซื้อเพิ่ม">
+<label>ราคาซื้อใหม่ (บาท/หุ้น)</label>
+<input id="newPrice" type="number" min="0" step="any" placeholder="ราคาซื้อหุ้นใหม่">
+</div>
+
+<button class="calc" onclick="calcBuyStock()">คำนวณราคาเฉลี่ยใหม่</button>
+<div id="buyResult" class="result">กรอกข้อมูลเพื่อคำนวณ</div>
+<p class="note">คำนวณหุ้นใหม่จากเงินทุนหารด้วยราคาซื้อใหม่ โดยยังไม่รวมค่าธรรมเนียม</p>
+<button class="clear" onclick="clearPanel('buyStock')">ล้างข้อมูล</button>
+</div>
+
+<!-- 7 SELL STOCK -->
+<div id="sellStock" class="panel">
+<h3>SELL STOCK : ขายหุ้น</h3>
 
 <label>จำนวนหุ้นทั้งหมด</label>
-<input id="stockQty" type="number" min="0" step="any" placeholder="เช่น 10000">
+<input id="stockQty" type="number" min="0" step="any" placeholder="จำนวนหุ้นที่ถือ">
 
 <label>ราคาซื้อเฉลี่ย (บาท/หุ้น)</label>
-<input id="stockBuy" type="number" min="0" step="any" placeholder="เช่น 10.00">
+<input id="stockBuy" type="number" min="0" step="any" placeholder="ราคาซื้อเฉลี่ย">
 
 <div class="quarter">
 <h4>ขายครั้งที่ 1</h4>
 <label>จำนวนหุ้นที่ขาย 1</label>
-<input id="stockQty1" type="number" min="0" step="any" placeholder="จำนวนหุ้น">
+<input id="stockQty1" type="number" min="0" step="any">
 <label>ราคาขาย 1 (บาท/หุ้น)</label>
-<input id="stockSell1" type="number" min="0" step="any" placeholder="ราคาขาย">
+<input id="stockSell1" type="number" min="0" step="any">
 <div id="stockResult1" class="result">ผลการขายครั้งที่ 1</div>
 </div>
 
 <div class="quarter">
 <h4>ขายครั้งที่ 2</h4>
 <label>จำนวนหุ้นที่ขาย 2</label>
-<input id="stockQty2" type="number" min="0" step="any" placeholder="จำนวนหุ้น">
+<input id="stockQty2" type="number" min="0" step="any">
 <label>ราคาขาย 2 (บาท/หุ้น)</label>
-<input id="stockSell2" type="number" min="0" step="any" placeholder="ราคาขาย">
+<input id="stockSell2" type="number" min="0" step="any">
 <div id="stockResult2" class="result">ผลการขายครั้งที่ 2</div>
 </div>
 
-<button class="calc" onclick="calcStocks()">คำนวณกำไร / ขาดทุนหุ้น</button>
+<button class="calc" onclick="calcStocks()">คำนวณกำไร / ขาดทุน</button>
 <div id="stockResult" class="result">กรอกข้อมูลเพื่อคำนวณ</div>
-<p class="note">คิดกำไรขาดทุนจากต้นทุนหุ้นที่ขายจริง ไม่รวมค่าคอมมิชชันและภาษี</p>
-<button class="clear" onclick="clearPanel('stocks')">ล้างข้อมูล</button>
+<p class="note">คำนวณจากต้นทุนหุ้นที่ขายจริง ไม่รวมค่าคอมมิชชันและภาษี</p>
+<button class="clear" onclick="clearPanel('sellStock')">ล้างข้อมูล</button>
 </div>
 
 </div>
@@ -253,7 +284,6 @@ sell=cost*(1-percent/100);
 document.getElementById(sellId).value=sell;
 }
 }
-
 const amount=type==='profit'?sell-cost:cost-sell;
 document.getElementById(prefix+'Result').innerHTML=
 'ราคาขาย: '+fmt(sell)+' บาท<br>'+
@@ -326,73 +356,87 @@ document.getElementById(id+'Result').innerHTML=
 'ปันผล: '+fmt(amount)+' บาท/หุ้น<br>'+
 'Yield: '+fmt(amount/price*100)+' %';
 });
-
 document.getElementById('dividendResult').innerHTML=
 'รวมปันผลรายไตรมาส: '+fmt(total)+' บาท/หุ้น<br>'+
 'Yield รวมรายไตรมาส: '+fmt(total/price*100)+' %<br>'+
 'Yield หลังหักภาษี 10%: '+fmt(total/price*90)+' %';
 }
 
+function calcBuyStock(){
+const oldQty=num('oldQty'),oldAvg=num('oldAvg');
+const money=num('newMoney'),price=num('newPrice');
+
+if(oldQty===null||oldAvg===null||money===null||price===null||
+oldQty<0||oldAvg<0||money<0||price<=0){
+alert('กรุณากรอกข้อมูลให้ถูกต้อง');return;
+}
+if(oldQty>0&&oldAvg<=0){
+alert('หุ้นเดิมต้องมีราคาเฉลี่ยมากกว่า 0');return;
+}
+
+const newQty=money/price;
+const totalQty=oldQty+newQty;
+const oldCost=oldQty*oldAvg;
+const totalCost=oldCost+money;
+const newAvg=totalQty>0?totalCost/totalQty:0;
+
+document.getElementById('buyResult').innerHTML=
+'หุ้นเดิม: '+fmt(oldQty)+' หุ้น<br>'+
+'ราคาเฉลี่ยเดิม: '+fmt(oldAvg)+' บาท<br>'+
+'ต้นทุนเดิม: '+fmt(oldCost)+' บาท<br>'+
+'เงินซื้อใหม่: '+fmt(money)+' บาท<br>'+
+'ราคาซื้อใหม่: '+fmt(price)+' บาท<br>'+
+'หุ้นที่ซื้อใหม่: '+fmt(newQty)+' หุ้น<br>'+
+'<hr>จำนวนหุ้นรวม: '+fmt(totalQty)+' หุ้น<br>'+
+'ต้นทุนรวม: '+fmt(totalCost)+' บาท<br>'+
+'<strong>ราคาเฉลี่ยใหม่: '+fmt(newAvg)+' บาท/หุ้น</strong><br>'+
+'<strong>ราคาขายคุ้มทุนเบื้องต้น: '+fmt(newAvg)+' บาท/หุ้น</strong>';
+}
+
 function calcStocks(){
-const totalQty=num('stockQty');
-const buy=num('stockBuy');
-const qty1=num('stockQty1');
-const sell1=num('stockSell1');
-const qty2=num('stockQty2');
-const sell2=num('stockSell2');
+const totalQty=num('stockQty'),buy=num('stockBuy');
+const qty1=num('stockQty1'),sell1=num('stockSell1');
+const qty2=num('stockQty2'),sell2=num('stockSell2');
 
 if(totalQty===null||buy===null||totalQty<=0||buy<=0){
 alert('กรุณากรอกจำนวนหุ้นทั้งหมดและราคาซื้อเฉลี่ย');return;
 }
-
 if(qty1===null&&qty2===null){
 alert('กรุณากรอกจำนวนหุ้นที่ขายอย่างน้อย 1 ครั้ง');return;
 }
-
 if((qty1!==null&&(qty1<0||sell1===null||sell1<0))||
 (qty2!==null&&(qty2<0||sell2===null||sell2<0))){
 alert('กรุณาตรวจสอบจำนวนหุ้นและราคาขาย');return;
 }
-
-const q1=qty1||0;
-const q2=qty2||0;
-
+const q1=qty1||0,q2=qty2||0;
 if(q1+q2>totalQty){
 alert('จำนวนหุ้นที่ขายรวมกันเกินจำนวนหุ้นที่ถืออยู่');return;
 }
-
-const profit1=qty1===null?0:q1*(sell1-buy);
-const profit2=qty2===null?0:q2*(sell2-buy);
-const cost1=q1*buy;
-const cost2=q2*buy;
-const totalProfit=profit1+profit2;
-const totalCost=cost1+cost2;
-const remaining=totalQty-q1-q2;
+const profit1=q1*(sell1===null?0:sell1-buy);
+const profit2=q2*(sell2===null?0:sell2-buy);
+const cost1=q1*buy,cost2=q2*buy;
 
 function resultText(qty,price,profit,cost){
 if(qty===0)return 'ยังไม่ได้ขาย';
 const status=profit>0?'กำไร':profit<0?'ขาดทุน':'เท่าทุน';
-const percent=cost===0?0:profit/cost*100;
 return 'จำนวนขาย: '+fmt(qty)+' หุ้น<br>'+
 'ราคาขาย: '+fmt(price)+' บาท/หุ้น<br>'+
 'มูลค่าขาย: '+fmt(qty*price)+' บาท<br>'+
 '<strong>'+status+': '+fmt(Math.abs(profit))+' บาท</strong><br>'+
-status+': '+fmt(Math.abs(percent))+' %';
+status+': '+fmt(Math.abs(profit/cost*100))+' %';
 }
+document.getElementById('stockResult1').innerHTML=resultText(q1,sell1,profit1,cost1);
+document.getElementById('stockResult2').innerHTML=resultText(q2,sell2,profit2,cost2);
 
-document.getElementById('stockResult1').innerHTML=
-resultText(q1,sell1,profit1,cost1);
-document.getElementById('stockResult2').innerHTML=
-resultText(q2,sell2,profit2,cost2);
-
-const status=totalProfit>0?'กำไรรวม':totalProfit<0?'ขาดทุนรวม':'เท่าทุน';
+const totalProfit=profit1+profit2;
+const totalCost=cost1+cost2;
 const totalPercent=totalCost>0?totalProfit/totalCost*100:0;
+const status=totalProfit>0?'กำไรรวม':totalProfit<0?'ขาดทุนรวม':'เท่าทุน';
 
 document.getElementById('stockResult').innerHTML=
 'จำนวนหุ้นเริ่มต้น: '+fmt(totalQty)+' หุ้น<br>'+
-'ราคาซื้อเฉลี่ย: '+fmt(buy)+' บาท<br>'+
 'หุ้นที่ขายรวม: '+fmt(q1+q2)+' หุ้น<br>'+
-'หุ้นคงเหลือ: '+fmt(remaining)+' หุ้น<br>'+
+'หุ้นคงเหลือ: '+fmt(totalQty-q1-q2)+' หุ้น<br>'+
 'มูลค่าขายรวม: '+fmt(q1*(sell1||0)+q2*(sell2||0))+' บาท<br>'+
 '<hr><strong>'+status+': '+fmt(Math.abs(totalProfit))+' บาท</strong><br>'+
 '<strong>'+status+': '+fmt(Math.abs(totalPercent))+' %</strong>';
@@ -408,10 +452,7 @@ loss:'กรอกข้อมูล 2 ช่อง แล้วคำนวณ�
 discount:'กรอกข้อมูล 2 ช่อง แล้วคำนวณช่องที่เหลือ',
 compare:'กรอกข้อมูลสินค้า A และ B'
 };
-
-if(defaults[id]){
-panel.querySelector('.result').textContent=defaults[id];
-}
+if(defaults[id])panel.querySelector('.result').textContent=defaults[id];
 
 if(id==='dividend'){
 document.getElementById('annualYield').innerHTML='Yield ปกติ: - %<br>Yield หลังหักภาษี 10%: - %';
@@ -420,8 +461,10 @@ document.getElementById(q+'Result').textContent='Yield: - %';
 });
 document.getElementById('dividendResult').innerHTML='รวมปันผลรายไตรมาส: - บาท/หุ้น<br>Yield รวม: - %';
 }
-
-if(id==='stocks'){
+if(id==='buyStock'){
+document.getElementById('buyResult').textContent='กรอกข้อมูลเพื่อคำนวณ';
+}
+if(id==='sellStock'){
 document.getElementById('stockResult1').textContent='ผลการขายครั้งที่ 1';
 document.getElementById('stockResult2').textContent='ผลการขายครั้งที่ 2';
 document.getElementById('stockResult').textContent='กรอกข้อมูลเพื่อคำนวณ';
