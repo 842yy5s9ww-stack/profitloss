@@ -1,33 +1,410 @@
-// รองรับ comma ในช่องกรอกทุกแท็บ
-document.querySelectorAll('.panel input').forEach(input => {
-  input.type = 'text';
-  input.inputMode = 'decimal';
-  input.style.textAlign = 'right';
 
-  input.addEventListener('input', function() {
-    let value = this.value.replace(/,/g, '');
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P/L Calculator</title>
+<link rel="apple-touch-icon" href="icon.PNG">
+<link rel="icon" type="image/png" href="icon.PNG">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="P/L Calculator">
+<meta name="theme-color" content="#145c3a">
 
-    if (!/^-?\d*\.?\d*$/.test(value)) return;
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;padding:18px;background:#f3f5f4;color:#222;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
+.container{max-width:650px;margin:auto}
+h1{text-align:center;color:#145c3a;margin:8px 0 18px;font-size:25px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:15px}
+.tabs button{
+  border:0;border-radius:9px;padding:12px 4px;
+  background:#e0e7e2;color:#24543a;font-size:14px;font-weight:600
+}
+.tabs button.active{background:#145c3a;color:white}
+.panel{
+  display:none;background:white;border-radius:14px;padding:18px;
+  box-shadow:0 2px 12px #0000000d
+}
+.panel.active{display:block}
+h2{font-size:19px;color:#145c3a;margin:0 0 16px}
+.field{margin-bottom:13px}
+label{display:block;font-size:14px;margin-bottom:5px;color:#444}
+input{
+  width:100%;padding:12px;border:1px solid #d5dcd7;
+  border-radius:8px;font-size:16px;outline:none;
+  text-align:right;font-variant-numeric:tabular-nums
+}
+input:focus{border-color:#16804c}
+.actions{display:flex;gap:8px;margin-top:16px}
+.actions button{
+  flex:1;border:0;border-radius:8px;padding:13px;
+  font-size:15px;font-weight:600
+}
+.calculate{background:#145c3a;color:white}
+.clear{background:#e9ecea;color:#444}
+.result{
+  margin-top:17px;padding:15px;background:#f0f7f2;
+  border-radius:9px;line-height:1.9;overflow-wrap:anywhere;font-size:15px
+}
+.result:empty{display:none}
+.result strong{color:#145c3a}
+hr{border:0;border-top:1px solid #d8e5dc}
+.note{color:#777;font-size:12px;margin-top:12px}
+@media(max-width:430px){
+  body{padding:10px}
+  .panel{padding:14px}
+  .tabs button{font-size:12px;padding:11px 2px}
+}
+</style>
+</head>
 
-    if (value === '' || value === '-') {
-      this.value = value;
+<body>
+<div class="container">
+<h1>P/L Calculator</h1>
+
+<div class="tabs">
+<button class="active" onclick="showTab('profit',this)">กำไร</button>
+<button onclick="showTab('loss',this)">ขาดทุน</button>
+<button onclick="showTab('discount',this)">ลดราคา</button>
+<button onclick="showTab('compare',this)">เปรียบเทียบ</button>
+<button onclick="showTab('dividend',this)">ปันผล</button>
+<button onclick="showTab('buy',this)">BUY STOCK</button>
+<button onclick="showTab('sell',this)">SELL STOCK</button>
+</div>
+
+<section id="profit" class="panel active">
+<h2>คำนวณกำไร</h2>
+<div class="field"><label>ราคาขาย</label><input id="pSell" placeholder="ราคาขาย"></div>
+<div class="field"><label>ต้นทุน</label><input id="pCost" placeholder="ต้นทุน"></div>
+<div class="field"><label>กำไร (%)</label><input id="pPercent" placeholder="เปอร์เซ็นต์กำไร"></div>
+<div class="actions">
+<button class="calculate" onclick="calcPL('profit')">คำนวณ</button>
+<button class="clear" onclick="clearPanel('profit')">ล้าง</button>
+</div>
+<div id="profitResult" class="result"></div>
+</section>
+
+<section id="loss" class="panel">
+<h2>คำนวณขาดทุน</h2>
+<div class="field"><label>ราคาขาย</label><input id="lSell" placeholder="ราคาขาย"></div>
+<div class="field"><label>ต้นทุน</label><input id="lCost" placeholder="ต้นทุน"></div>
+<div class="field"><label>ขาดทุน (%)</label><input id="lPercent" placeholder="เปอร์เซ็นต์ขาดทุน"></div>
+<div class="actions">
+<button class="calculate" onclick="calcPL('loss')">คำนวณ</button>
+<button class="clear" onclick="clearPanel('loss')">ล้าง</button>
+</div>
+<div id="lossResult" class="result"></div>
+</section>
+
+<section id="discount" class="panel">
+<h2>คำนวณส่วนลด</h2>
+<div class="field"><label>ราคาเต็ม</label><input id="dOriginal" placeholder="ราคาเต็ม"></div>
+<div class="field"><label>ราคาหลังลด</label><input id="dFinal" placeholder="ราคาหลังลด"></div>
+<div class="field"><label>ส่วนลด (%)</label><input id="dPercent" placeholder="เปอร์เซ็นต์ส่วนลด"></div>
+<div class="actions">
+<button class="calculate" onclick="calcDiscount()">คำนวณ</button>
+<button class="clear" onclick="clearPanel('discount')">ล้าง</button>
+</div>
+<div id="discountResult" class="result"></div>
+</section>
+
+<section id="compare" class="panel">
+<h2>เปรียบเทียบราคาสินค้า</h2>
+<div class="field"><label>สินค้า A - จำนวนชิ้น</label><input id="aQty" placeholder="จำนวน"></div>
+<div class="field"><label>สินค้า A - ราคารวม</label><input id="aPrice" placeholder="ราคา"></div>
+<hr>
+<div class="field"><label>สินค้า B - จำนวนชิ้น</label><input id="bQty" placeholder="จำนวน"></div>
+<div class="field"><label>สินค้า B - ราคารวม</label><input id="bPrice" placeholder="ราคา"></div>
+<div class="actions">
+<button class="calculate" onclick="compareProducts()">เปรียบเทียบ</button>
+<button class="clear" onclick="clearPanel('compare')">ล้าง</button>
+</div>
+<div id="compareResult" class="result"></div>
+</section>
+
+<section id="dividend" class="panel">
+<h2>คำนวณเงินปันผล</h2>
+<div class="field"><label>ราคาหุ้นปัจจุบัน (บาท)</label><input id="divPrice" placeholder="ราคาหุ้น"></div>
+<div class="actions">
+<button class="calculate" onclick="calcDividend()">คำนวณ Yield</button>
+<button class="clear" onclick="clearPanel('dividend')">ล้าง</button>
+</div>
+<div class="field"><label>เงินปันผลต่อปี (บาท/หุ้น) - ถ้ามี</label><input id="divAnnual" placeholder="ไม่กรอกก็ได้"></div>
+<p class="note">หากไม่กรอกเงินปันผลต่อปี ระบบจะรวม Q1-Q4 ให้อัตโนมัติ</p>
+<div class="field"><label>ปันผล Q1</label><input id="divQ1" placeholder="0"></div>
+<div class="field"><label>ปันผล Q2</label><input id="divQ2" placeholder="0"></div>
+<div class="field"><label>ปันผล Q3</label><input id="divQ3" placeholder="0"></div>
+<div class="field"><label>ปันผล Q4</label><input id="divQ4" placeholder="0"></div>
+<div id="dividendResult" class="result"></div>
+</section>
+
+<section id="buy" class="panel">
+<h2>BUY STOCK - ซื้อหุ้นเพิ่ม</h2>
+<div class="field"><label>จำนวนหุ้นเดิม</label><input id="oldQty" placeholder="ไม่กรอกหากไม่มีหุ้นเดิม"></div>
+<div class="field"><label>ต้นทุนเฉลี่ยเดิม (บาท)</label><input id="oldAvg" placeholder="ไม่กรอกหากไม่มีหุ้นเดิม"></div>
+<hr>
+<div class="field"><label>เงินลงทุนซื้อใหม่ (บาท)</label><input id="newMoney" placeholder="จำนวนเงิน"></div>
+<div class="field"><label>ราคาซื้อใหม่ (บาท/หุ้น)</label><input id="newPrice" placeholder="ราคาซื้อ"></div>
+<div class="actions">
+<button class="calculate" onclick="calcBuyStock()">คำนวณ</button>
+<button class="clear" onclick="clearPanel('buy')">ล้าง</button>
+</div>
+<div id="buyResult" class="result"></div>
+<p class="note">ไม่รวมค่าคอมมิชชันและภาษี</p>
+</section>
+
+<section id="sell" class="panel">
+<h2>SELL STOCK - ขายหุ้น</h2>
+<div class="field"><label>จำนวนหุ้นที่ถือทั้งหมด</label><input id="stockQty" placeholder="จำนวนหุ้น"></div>
+<div class="field"><label>ต้นทุนเฉลี่ยต่อหุ้น (บาท)</label><input id="stockBuy" placeholder="ต้นทุนเฉลี่ย"></div>
+<hr>
+<strong>ขายรอบที่ 1</strong>
+<div class="field"><label>จำนวนหุ้นที่ขายรอบ 1</label><input id="stockQty1" placeholder="จำนวนหุ้น"></div>
+<div class="field"><label>ราคาขายรอบ 1 (บาท)</label><input id="stockSell1" placeholder="ราคาขาย"></div>
+<hr>
+<strong>ขายรอบที่ 2</strong>
+<div class="field"><label>จำนวนหุ้นที่ขายรอบ 2</label><input id="stockQty2" placeholder="จำนวนหุ้น"></div>
+<div class="field"><label>ราคาขายรอบ 2 (บาท)</label><input id="stockSell2" placeholder="ราคาขาย"></div>
+<div class="actions">
+<button class="calculate" onclick="calcStocks()">คำนวณ</button>
+<button class="clear" onclick="clearPanel('sell')">ล้าง</button>
+</div>
+<div id="sellResult" class="result"></div>
+<p class="note">ไม่รวมค่าคอมมิชชันและภาษี</p>
+</section>
+</div>
+
+<script>
+/* อ่านตัวเลขโดยตัด comma ก่อนคำนวณ */
+function num(id){
+  const value=document.getElementById(id).value.replace(/,/g,'').trim();
+  if(value==='')return null;
+  const n=Number(value);
+  return Number.isFinite(n)?n:null;
+}
+
+/* จัดรูปแบบตัวเลข */
+function fmt(n){
+  return Number(n).toLocaleString('en-US',{
+    minimumFractionDigits:0,maximumFractionDigits:2
+  });
+}
+function pct(n){
+  return Number(n).toLocaleString('en-US',{
+    minimumFractionDigits:2,maximumFractionDigits:2
+  })+'%';
+}
+
+/* ใส่ comma อัตโนมัติทุกช่องกรอก ทุกแท็บ */
+document.querySelectorAll('.panel input').forEach(input=>{
+  input.type='text';
+  input.inputMode='decimal';
+
+  input.addEventListener('input',function(){
+    const start=this.selectionStart;
+    const old=this.value;
+    let value=old.replace(/,/g,'');
+
+    if(!/^-?\d*\.?\d*$/.test(value))return;
+
+    if(value===''||value==='-'){
+      this.value=value;
       return;
     }
 
-    const parts = value.split('.');
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    this.value = parts.join('.');
+    const parts=value.split('.');
+    parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    this.value=parts.join('.');
+
+    const diff=this.value.length-old.length;
+    const pos=Math.max(0,(start||0)+diff);
+    this.setSelectionRange(pos,pos);
   });
 });
 
-// อ่านตัวเลขโดยตัด comma ออกก่อนคำนวณ
-function num(id) {
-  const value = document.getElementById(id).value
-    .replace(/,/g, '')
-    .trim();
-
-  if (value === '') return null;
-
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
+function showTab(id,button){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  button.classList.add('active');
 }
+
+function clearPanel(id){
+  const panel=document.getElementById(id);
+  panel.querySelectorAll('input').forEach(i=>i.value='');
+  panel.querySelectorAll('.result').forEach(r=>r.innerHTML='');
+}
+
+function calcPL(type){
+  const prefix=type==='profit'?'p':'l';
+  const sell=num(prefix+'Sell'),cost=num(prefix+'Cost'),percent=num(prefix+'Percent');
+  const result=document.getElementById(type+'Result');
+
+  if([sell,cost,percent].filter(v=>v!==null).length!==2){
+    alert('กรุณากรอกข้อมูล 2 ช่อง');return;
+  }
+
+  let s,c,p;
+  if(type==='profit'){
+    if(sell!==null&&cost!==null){
+      s=sell;c=cost;
+      if(c<=0||s<c){alert('ราคาขายต้องไม่น้อยกว่าต้นทุน');return;}
+      p=(s-c)/c*100;
+    }else if(cost!==null){
+      c=cost;p=percent;
+      if(c<=0||p<0){alert('กรุณาตรวจสอบข้อมูล');return;}
+      s=c*(1+p/100);
+    }else{
+      s=sell;p=percent;
+      if(s<=0||p<0){alert('กรุณาตรวจสอบข้อมูล');return;}
+      c=s/(1+p/100);
+    }
+  }else{
+    if(sell!==null&&cost!==null){
+      s=sell;c=cost;
+      if(c<=0||s>c){alert('ราคาขายต้องไม่มากกว่าต้นทุน');return;}
+      p=(c-s)/c*100;
+    }else if(cost!==null){
+      c=cost;p=percent;
+      if(c<=0||p<0||p>=100){alert('เปอร์เซ็นต์ขาดทุนต้องน้อยกว่า 100');return;}
+      s=c*(1-p/100);
+    }else{
+      s=sell;p=percent;
+      if(s<=0||p<0||p>=100){alert('กรุณาตรวจสอบข้อมูล');return;}
+      c=s/(1-p/100);
+    }
+  }
+  const diff=type==='profit'?s-c:c-s;
+  result.innerHTML='ราคาขาย: '+fmt(s)+' บาท<br>ต้นทุน: '+fmt(c)+' บาท<br>'+
+    (type==='profit'?'กำไร: ':'ขาดทุน: ')+fmt(diff)+' บาท<br>'+
+    '<strong>'+pct(p)+'</strong>';
+}
+
+function calcDiscount(){
+  const original=num('dOriginal'),final=num('dFinal'),percent=num('dPercent');
+  if([original,final,percent].filter(v=>v!==null).length!==2){
+    alert('กรุณากรอกข้อมูล 2 ช่อง');return;
+  }
+  let o,f,p;
+  if(original!==null&&final!==null){
+    o=original;f=final;
+    if(o<=0||f<0||f>o){alert('กรุณาตรวจสอบราคา');return;}
+    p=(o-f)/o*100;
+  }else if(original!==null){
+    o=original;p=percent;
+    if(o<=0||p<0||p>100){alert('ส่วนลดต้องอยู่ระหว่าง 0-100%');return;}
+    f=o*(1-p/100);
+  }else{
+    f=final;p=percent;
+    if(f<0||p<0||p>=100){alert('กรุณาตรวจสอบข้อมูล');return;}
+    o=f/(1-p/100);
+  }
+  document.getElementById('discountResult').innerHTML=
+    'ราคาเต็ม: '+fmt(o)+' บาท<br>ราคาหลังลด: '+fmt(f)+' บาท<br>'+
+    'ประหยัด: '+fmt(o-f)+' บาท<br><strong>ส่วนลด: '+pct(p)+'</strong>';
+}
+
+function compareProducts(){
+  const aq=num('aQty'),ap=num('aPrice'),bq=num('bQty'),bp=num('bPrice');
+  if(aq===null||ap===null||bq===null||bp===null||aq<=0||bq<=0||ap<0||bp<0){
+    alert('กรุณากรอกจำนวนและราคาสินค้าทั้งสองรายการ');return;
+  }
+  const au=ap/aq,bu=bp/bq;
+  const winner=au<bu?'สินค้า A ถูกกว่า':bu<au?'สินค้า B ถูกกว่า':'ราคาต่อชิ้นเท่ากัน';
+  document.getElementById('compareResult').innerHTML=
+    'สินค้า A: '+fmt(au)+' บาท/ชิ้น<br>สินค้า B: '+fmt(bu)+' บาท/ชิ้น<br><hr><strong>'+winner+'</strong>';
+}
+
+function calcDividend(){
+  const price=num('divPrice'),annual=num('divAnnual');
+  const qs=['divQ1','divQ2','divQ3','divQ4'].map(num);
+  if(price===null||price<=0){alert('กรุณากรอกราคาหุ้นปัจจุบัน');return;}
+  let total;
+  if(annual!==null){
+    if(annual<0){alert('เงินปันผลต้องไม่ติดลบ');return;}
+    total=annual;
+  }else{
+    if(qs.some(v=>v!==null&&v<0)){alert('เงินปันผลต้องไม่ติดลบ');return;}
+    if(qs.every(v=>v===null)){alert('กรุณากรอกเงินปันผลต่อปีหรือรายไตรมาส');return;}
+    total=qs.reduce((s,v)=>s+(v||0),0);
+  }
+  const y=total/price*100,after=total*.9;
+  document.getElementById('dividendResult').innerHTML=
+    'ราคาหุ้น: '+fmt(price)+' บาท<br>ปันผลต่อปี: '+fmt(total)+' บาท/หุ้น<br>'+
+    '<strong>Dividend Yield: '+pct(y)+'</strong><br>'+
+    'ปันผลหลังหักภาษี 10%: '+fmt(after)+' บาท/หุ้น<br>'+
+    '<strong>Yield หลังหักภาษี: '+pct(after/price*100)+'</strong>';
+}
+
+function calcBuyStock(){
+  let oldQty=num('oldQty'),oldAvg=num('oldAvg');
+  const money=num('newMoney'),price=num('newPrice');
+
+  if(oldQty===null&&oldAvg===null){oldQty=0;oldAvg=0;}
+  else{
+    if(oldQty===null&&oldAvg===0)oldQty=0;
+    if(oldQty===0&&oldAvg===null)oldAvg=0;
+    if(oldQty===null||oldAvg===null){
+      alert('กรุณากรอกข้อมูลหุ้นเดิมให้ครบ หรือเว้นว่างทั้งสองช่อง');return;
+    }
+  }
+  if(money===null||price===null||money<=0||price<=0){
+    alert('กรุณากรอกเงินลงทุนและราคาซื้อใหม่');return;
+  }
+  if(oldQty<0||oldAvg<0||(oldQty===0&&oldAvg>0)||(oldQty>0&&oldAvg===0)){
+    alert('กรุณาตรวจสอบข้อมูลหุ้นเดิม');return;
+  }
+  const newQty=money/price,oldCost=oldQty*oldAvg;
+  const totalQty=oldQty+newQty,totalCost=oldCost+money;
+  const avg=totalCost/totalQty;
+  document.getElementById('buyResult').innerHTML=
+    'หุ้นเดิม: '+fmt(oldQty)+' หุ้น<br>ต้นทุนเดิม: '+fmt(oldCost)+' บาท<br>'+
+    'เงินซื้อใหม่: '+fmt(money)+' บาท<br>ราคาซื้อใหม่: '+fmt(price)+' บาท<br>'+
+    'หุ้นที่ซื้อใหม่: '+fmt(newQty)+' หุ้น<br><hr>'+
+    'จำนวนหุ้นรวม: '+fmt(totalQty)+' หุ้น<br>ต้นทุนรวม: '+fmt(totalCost)+' บาท<br>'+
+    '<strong>ราคาเฉลี่ยใหม่: '+fmt(avg)+' บาท/หุ้น</strong><br>'+
+    '<strong>ราคาขายคุ้มทุน: '+fmt(avg)+' บาท/หุ้น</strong>';
+}
+
+function calcStocks(){
+  const totalQty=num('stockQty'),buy=num('stockBuy');
+  const qty1=num('stockQty1')||0,sell1=num('stockSell1');
+  const qty2=num('stockQty2')||0,sell2=num('stockSell2');
+
+  if(totalQty===null||buy===null||totalQty<=0||buy<=0){
+    alert('กรุณากรอกจำนวนหุ้นและต้นทุนเฉลี่ย');return;
+  }
+  if(qty1<0||qty2<0||qty1+qty2<=0){
+    alert('กรุณากรอกจำนวนหุ้นที่ขายให้ถูกต้อง');return;
+  }
+  if(qty1>0&&(sell1===null||sell1<0)){alert('กรุณากรอกราคาขายรอบ 1');return;}
+  if(qty2>0&&(sell2===null||sell2<0)){alert('กรุณากรอกราคาขายรอบ 2');return;}
+  const sold=qty1+qty2;
+  if(sold>totalQty){alert('จำนวนหุ้นที่ขายรวมเกินจำนวนหุ้นที่ถือ');return;}
+
+  const proceeds1=qty1*(sell1||0),proceeds2=qty2*(sell2||0);
+  const pl1=proceeds1-qty1*buy,pl2=proceeds2-qty2*buy;
+  const totalPL=pl1+pl2,totalCost=sold*buy;
+  const proceeds=proceeds1+proceeds2;
+  const remaining=totalQty-sold;
+
+  function batch(label,qty,price,pl){
+    if(qty===0)return label+': ไม่ได้ขาย<br>';
+    return label+': '+fmt(qty)+' หุ้น ที่ราคา '+fmt(price)+' บาท<br>'+
+      'กำไร/ขาดทุน: '+fmt(pl)+' บาท ('+pct(pl/(qty*buy)*100)+')<br>';
+  }
+  document.getElementById('sellResult').innerHTML=
+    batch('รอบ 1',qty1,sell1,pl1)+batch('รอบ 2',qty2,sell2,pl2)+
+    '<hr>จำนวนหุ้นที่ขายรวม: '+fmt(sold)+' หุ้น<br>'+
+    'เงินที่ได้รับรวม: '+fmt(proceeds)+' บาท<br>'+
+    'หุ้นคงเหลือ: '+fmt(remaining)+' หุ้น<br>'+
+    '<strong>กำไร/ขาดทุนรวม: '+fmt(totalPL)+' บาท</strong><br>'+
+    '<strong>กำไร/ขาดทุนรวม: '+pct(totalCost?totalPL/totalCost*100:0)+'</strong>';
+}
+</script>
+</body>
+</html>
